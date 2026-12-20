@@ -212,14 +212,16 @@
 	});
 </script>
 
-<div class="doc-scroll">
-	{#if findOpen}
-		{#key findKey}
-			<FindBar {editor} replace={findReplace} onclose={() => (findOpen = false)} />
-		{/key}
-	{/if}
-	<FormatBar bind:el={barEl} {editor} />
-	<div class="doc" bind:this={element}></div>
+<div class="doc-pane">
+	<div class="doc-scroll">
+		{#if findOpen}
+			{#key findKey}
+				<FindBar {editor} replace={findReplace} onclose={() => (findOpen = false)} />
+			{/key}
+		{/if}
+		<FormatBar bind:el={barEl} {editor} />
+		<div class="doc" bind:this={element}></div>
+	</div>
 	<div class="word-count">
 		{words} {words === 1 ? 'word' : 'words'} · {chars} {chars === 1 ? 'character' : 'characters'}
 	</div>
