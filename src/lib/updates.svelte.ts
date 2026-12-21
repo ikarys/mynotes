@@ -1,5 +1,5 @@
-import { invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { checkUpdate, installUpdate, type UpdateInfo } from './api';
 import { workspace } from './workspace.svelte';
 
 const KEY = 'mynotes.noAutoUpdate';
@@ -10,7 +10,7 @@ function readAuto(): boolean {
 
 class Updates {
 	auto = $state<boolean>(readAuto());
-	available = $state<{ version: string; installed: boolean } | null>(null);
+	available = $state<UpdateInfo | null>(null);
 	installing = $state(false);
 
 	toggleAuto(): void {
@@ -25,7 +25,7 @@ class Updates {
 
 	async check(): Promise<void> {
 		try {
-			this.available = await invoke<{ version: string; installed: boolean } | null>('check_update');
+			this.available = await checkUpdate();
 		} catch (err) {
 			console.error(err);
 		}
@@ -41,7 +41,7 @@ class Updates {
 
 		this.installing = true;
 		try {
-			await invoke('install_update');
+			await installUpdate();
 		} catch (err) {
 			console.error(err);
 			workspace.notify('Update failed');

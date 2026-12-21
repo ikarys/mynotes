@@ -27,6 +27,11 @@ export interface OpenedFile {
 	text: string;
 }
 
+export interface UpdateInfo {
+	version: string;
+	installed: boolean;
+}
+
 export async function listNotes(): Promise<NoteMeta[]> {
 	return invoke<NoteMeta[]>('list_notes');
 }
@@ -111,6 +116,11 @@ export async function saveText(name: string, markdown: string, plain: string): P
 	return invoke<boolean>('save_text', { name, markdown, plain });
 }
 
+// save_image reads the raw request body, so the bytes go directly, not as a named param.
+export async function saveImage(bytes: Uint8Array): Promise<string> {
+	return invoke<string>('save_image', bytes);
+}
+
 export async function openTextFile(): Promise<OpenedFile | null> {
 	return invoke<OpenedFile | null>('open_text_file');
 }
@@ -121,4 +131,12 @@ export async function openDataDir(): Promise<void> {
 
 export async function dataDirSize(): Promise<number> {
 	return invoke<number>('data_dir_size');
+}
+
+export async function checkUpdate(): Promise<UpdateInfo | null> {
+	return invoke<UpdateInfo | null>('check_update');
+}
+
+export async function installUpdate(): Promise<void> {
+	await invoke('install_update');
 }
