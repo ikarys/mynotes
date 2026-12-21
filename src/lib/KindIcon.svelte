@@ -7,7 +7,7 @@
 </script>
 
 {#if kind === 'mindmap'}
-	<Workflow {size} strokeWidth={1.75} aria-hidden="true" />
+	<Workflow {size} aria-hidden="true" />
 {:else}
-	<FileText {size} strokeWidth={1.75} aria-hidden="true" />
+	<FileText {size} aria-hidden="true" />
 {/if}

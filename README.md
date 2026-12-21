@@ -75,7 +75,7 @@ Notes are saved automatically in `%APPDATA%\ovh.iks-homelab.mynotes` (`mynotes.d
   <img src="docs/assets/screenshots/mindmap-light.png" alt="A mind map titled Q1 side projects with four coloured branches." width="100%">
 </picture>
 
-<kbd>Tab</kbd> adds a child, <kbd>Enter</kbd> a sibling, <kbd>F2</kbd> renames, right-click for more. The `…` menu copies the note as Markdown and exports a mind map as PNG.
+<kbd>Tab</kbd> adds a child, <kbd>Enter</kbd> a sibling, <kbd>F2</kbd> renames, right-click for more. The `…` menu copies the note as Markdown.
 
 ### Find
 

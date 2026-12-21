@@ -28,7 +28,6 @@ export interface Tab {
 export interface NoteActions {
 	copyMarkdown(): Promise<void>;
 	saveAs(): Promise<void>;
-	exportPng?(): Promise<void>;
 	focus(): void;
 }
 

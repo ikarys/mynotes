@@ -12,6 +12,7 @@
 	let results = $state<NoteMeta[]>([]);
 	let selected = $state(0);
 	let requestCounter = 0;
+	let activeId = $derived(results[selected] ? `qs-opt-${results[selected].id}` : undefined);
 
 	async function load(q: string): Promise<void> {
 		const requestId = ++requestCounter;
@@ -54,6 +55,10 @@
 		type="text"
 		placeholder="Find a note"
 		aria-label="Find a note"
+		role="combobox"
+		aria-expanded="true"
+		aria-controls="qs-listbox"
+		aria-activedescendant={activeId}
 		bind:this={inputEl}
 		bind:value={query}
 		oninput={() => void load(query)}
@@ -75,7 +80,7 @@
 		}}
 	/>
 
-	<div class="results" role="listbox" aria-label="Notes">
+	<div class="results" id="qs-listbox" role="listbox" aria-label="Notes">
 		{#if results.length === 0}
 			<div class="empty">No matching notes</div>
 		{:else}
@@ -83,6 +88,7 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events (keyboard selection is handled by the input, combobox pattern) -->
 				<div
 					class="option"
+					id={`qs-opt-${meta.id}`}
 					role="option"
 					tabindex="-1"
 					aria-selected={selected === i ? 'true' : 'false'}

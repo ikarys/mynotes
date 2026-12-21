@@ -8,7 +8,6 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import Save from '@lucide/svelte/icons/save';
-	import ImageDown from '@lucide/svelte/icons/image-down';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
 	import Pin from '@lucide/svelte/icons/pin';
@@ -78,11 +77,6 @@
 		<button class="item" onclick={() => run(actions.saveAs)}>
 			<Save size={16} /> Save as… <kbd>Ctrl+Shift+S</kbd>
 		</button>
-		{#if actions.exportPng}
-			<button class="item" onclick={() => run(actions.exportPng)}>
-				<ImageDown size={16} /> Export as PNG…
-			</button>
-		{/if}
 		{#if workspace.active}
 			<button class="item danger" onclick={() => run(() => workspace.trashActive())}>
 				<Trash2 size={16} /> Move to trash

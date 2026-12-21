@@ -25,6 +25,8 @@ active note, list bullets, links, caret, selection and focus only.
 | `--accent-text` (links, AA on bg) | `#a85a00` | `#ffad4d` |
 | `--code-string` (JSON/YAML strings) | `#2f7d4f` | `#8fd4a4` |
 | `--code-number` (JSON/YAML numbers) | `#6a4fc4` | `#b8a6ff` |
+| `--danger` (destructive actions) | `#c4314b` | `#c4314b` |
+| `--close` (Windows close-button hover) | `#c42b1c` | `#c42b1c` |
 
 ## Components
 
@@ -40,5 +42,5 @@ active note, list bullets, links, caret, selection and focus only.
 - Dark is warm graphite, not blue, so the orange accent reads as the only colour.
 - Quick switcher: native `<dialog>` near the top, one input, result list, keyboard and
   mouse.
-- Icons: inline SVG, 16px, 1.5px stroke, `currentColor`.
+- Icons: inline SVG, 16px, 2px stroke (lucide default), `currentColor`.
 - Motion: 120–180 ms ease-out on hover and state changes only.

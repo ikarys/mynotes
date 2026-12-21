@@ -374,12 +374,12 @@ impl Store {
         Ok(())
     }
 
-    pub fn is_referenced(&self, needle: &str) -> Result<bool> {
-        self.conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM notes WHERE instr(content, ?1) > 0)",
-            params![needle],
-            |row| row.get::<_, bool>(0),
-        )
+    // No deleted_at filter on purpose: a trashed note still references its images,
+    // so they are only pruned once the note is purged.
+    pub fn all_contents(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare("SELECT content FROM notes")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        rows.collect()
     }
 }
 
@@ -785,19 +785,6 @@ mod tests {
                     .any(|window| window == marker_bytes)
             );
         }
-    }
-
-    #[test]
-    fn is_referenced_finds_substring_in_content() {
-        let store = Store::open_in_memory().unwrap();
-        let note = store.create_note(Kind::Doc).unwrap();
-        store
-            .save_note(note.id, "title", "abc needle def", "text")
-            .unwrap();
-
-        assert!(store.is_referenced("needle").unwrap());
-        assert!(store.is_referenced("abc needle").unwrap());
-        assert!(!store.is_referenced("missing").unwrap());
     }
 
     #[test]

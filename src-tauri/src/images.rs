@@ -1,4 +1,5 @@
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::fmt;
 use std::io;
 
@@ -77,7 +78,7 @@ pub fn save_image(dir: &std::path::Path, bytes: &[u8]) -> Result<std::path::Path
 pub fn prune(
     dir: &std::path::Path,
     only_in: Option<&str>,
-    is_referenced: impl Fn(&str) -> bool,
+    referenced: &HashSet<String>,
 ) -> std::io::Result<usize> {
     if !dir.exists() {
         return Ok(0);
@@ -105,13 +106,47 @@ pub fn prune(
             continue;
         }
 
-        if !is_referenced(name) {
+        if !referenced.contains(name) {
             std::fs::remove_file(&path)?;
             removed += 1;
         }
     }
 
     Ok(removed)
+}
+
+// One pass over the note contents replaces the old per-image SQL scan, so a
+// startup with many images no longer costs one full-table scan per file.
+pub fn referenced_names(contents: &[String]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for content in contents {
+        let bytes = content.as_bytes();
+        for i in 64..bytes.len() {
+            if bytes[i] != b'.' {
+                continue;
+            }
+            let ext = &bytes[i + 1..];
+            let ext_len = if ext.starts_with(b"webp") {
+                4
+            } else if ext.starts_with(b"png") || ext.starts_with(b"jpg") || ext.starts_with(b"gif")
+            {
+                3
+            } else {
+                continue;
+            };
+            // A stored name is exactly 64 lowercase-hex chars before the dot.
+            if !bytes[i - 64..i]
+                .iter()
+                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            {
+                continue;
+            }
+            if let Some(name) = content.get(i - 64..i + 1 + ext_len) {
+                names.insert(name.to_string());
+            }
+        }
+    }
+    names
 }
 
 fn is_stored_image_name(name: &str) -> bool {
@@ -196,7 +231,8 @@ mod tests {
         std::fs::write(dir.path().join(&referenced), b"png").unwrap();
         std::fs::write(dir.path().join(foreign), b"text").unwrap();
 
-        let removed = prune(dir.path(), None, |name| name == referenced).unwrap();
+        let referenced_set: HashSet<String> = [referenced.clone()].into_iter().collect();
+        let removed = prune(dir.path(), None, &referenced_set).unwrap();
         assert_eq!(removed, 1);
         assert!(!dir.path().join(&unreferenced).exists());
         assert!(dir.path().join(&referenced).exists());
@@ -212,9 +248,34 @@ mod tests {
         std::fs::write(dir.path().join(&included), b"png").unwrap();
         std::fs::write(dir.path().join(&excluded), b"png").unwrap();
 
-        let removed = prune(dir.path(), Some(&included), |_| false).unwrap();
+        let none: HashSet<String> = HashSet::new();
+        let removed = prune(dir.path(), Some(&included), &none).unwrap();
         assert_eq!(removed, 1);
         assert!(!dir.path().join(&included).exists());
         assert!(dir.path().join(&excluded).exists());
+    }
+
+    #[test]
+    fn referenced_names_finds_stored_image_names_in_content() {
+        let png = "a".repeat(64) + ".png";
+        let webp = "b".repeat(64) + ".webp";
+        let contents = vec![
+            format!("before ![alt](asset://localhost/{png}) after"),
+            format!("plain {webp} text"),
+            "no image references here".to_string(),
+        ];
+        let names = referenced_names(&contents);
+        assert_eq!(names.len(), 2);
+        assert!(names.contains(&png));
+        assert!(names.contains(&webp));
+    }
+
+    #[test]
+    fn referenced_names_ignores_names_that_are_not_stored_images() {
+        let upper = "A".repeat(64) + ".png";
+        let svg = "e".repeat(64) + ".svg";
+        let contents = vec![format!("{upper} and {svg}")];
+        let names = referenced_names(&contents);
+        assert!(names.is_empty());
     }
 }

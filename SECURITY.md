@@ -15,7 +15,7 @@ is no response-time commitment.
 ## Threat model
 
 Untrusted inputs are pasted content (HTML, Markdown, images), link targets,
-the search box, export file names, text files opened with `Ctrl+O`, and the files the app reads back from
+the search box, the file name proposed in the save dialog, text files opened with `Ctrl+O`, and the files the app reads back from
 its data directory. Each guard below names the test that proves it.
 
 | Guard | Vulnerability class | Test |
@@ -24,7 +24,7 @@ its data directory. Each guard below names the test that proves it.
 | All SQL uses bound parameters | SQL injection | covered by the storage tests; no SQL is built by string concatenation |
 | A pasted image is accepted only if its magic bytes are PNG, JPEG, GIF or WebP, and must be under 50 MB. SVG and HTML are refused | Script in disguised images, memory exhaustion | `images.rs::sniff_supported_formats_and_reject_others`, `save_image_rejects_oversized_input` |
 | Image file names come from the SHA-256 of the bytes, never from the caller | Path traversal | `images.rs::save_image_deduplicates_and_uses_hash_names` |
-| The export name proposed in the save dialog is stripped of path separators, control characters and Windows reserved names. Header decoding cannot panic | Path traversal, crash on malformed input | `export.rs::sanitize_*`, `percent_decode_malformed` |
+| The file name proposed in the save dialog is stripped of path separators, control characters and Windows reserved names | Path traversal | `files.rs::sanitize_*` |
 | An opened file must be UTF-8 and under 5 MB; a `.txt` is inserted as literal text, never parsed as Markdown or HTML | Memory exhaustion, markup injection | `files.rs::decode_text_*`, `files.test.ts` (`keeps plain text literal`, `does not parse markdown in plain text`) |
 | Files are written and read only at a path picked in the native dialog, never one sent by the webview | Arbitrary file write or read | `files.rs::save_text`, `open_text_file` take no path argument; no automated test |
 | A markdown code block preview is built through the editor schema, unsafe links are dropped and clicks never navigate | Script injection through note content | `codeblock.test.ts` (`does not expose hostile attributes in preview`) |

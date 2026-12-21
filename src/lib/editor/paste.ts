@@ -1,12 +1,13 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { convertFileSrc } from '@tauri-apps/api/core';
+import { saveImage } from '../api';
 import { looksLikeMarkdown } from './markdown';
 
-export async function saveImage(file: Blob): Promise<string> {
+async function imageSrc(file: Blob): Promise<string> {
 	const bytes = new Uint8Array(await file.arrayBuffer());
-	const path = await invoke<string>('save_image', bytes);
+	const path = await saveImage(bytes);
 	return convertFileSrc(path);
 }
 
@@ -27,7 +28,7 @@ async function insertImages(editor: Editor, pos: number, files: File[]): Promise
 	const images = [];
 	for (const file of files) {
 		try {
-			images.push({ type: 'image', attrs: { src: await saveImage(file) } });
+			images.push({ type: 'image', attrs: { src: await imageSrc(file) } });
 		} catch (err) {
 			console.error(err);
 		}

@@ -1,0 +1,314 @@
+/* Floating surfaces (menu, toast, switcher, sheets, dialogs) live here so
+   app.css keeps only tokens and chrome. */
+
+.menu {
+	position: fixed;
+	inset: auto;
+	top: 40px;
+	right: 146px;
+	margin: 0;
+	min-width: 248px;
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow);
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+}
+
+.menu:popover-open {
+	animation: pop 140ms ease-out;
+}
+
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+.menu .item {
+	width: 100%;
+	height: 32px;
+	padding: 0 10px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+}
+
+.menu .item:hover {
+	background: var(--hover);
+}
+
+.menu .item kbd {
+	margin-left: auto;
+}
+
+.menu-sep {
+	height: 1px;
+	margin: 6px 4px;
+	background: var(--line);
+}
+
+.toast {
+	position: fixed;
+	left: 50%;
+	bottom: 20px;
+	transform: translateX(-50%);
+	pointer-events: none;
+}
+
+.toast span {
+	display: block;
+	padding: 8px 14px;
+	border-radius: 999px;
+	background: var(--text);
+	color: var(--bg);
+	box-shadow: var(--shadow);
+	animation: pop 160ms ease-out;
+}
+
+.switcher {
+	width: min(560px, calc(100vw - 32px));
+	margin: 12vh auto 0;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: var(--shadow);
+}
+
+.switcher::backdrop {
+	background: rgba(0, 0, 0, 0.18);
+}
+
+.switcher input {
+	width: 100%;
+	box-sizing: border-box;
+	font: 15px inherit;
+	padding: 14px 16px;
+	border: none;
+	border-bottom: 1px solid var(--line);
+	background: transparent;
+	color: inherit;
+	outline: none;
+}
+
+.switcher .results {
+	max-height: 50vh;
+	overflow-y: auto;
+	padding: 6px;
+	margin: 0;
+}
+
+.switcher .option {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 10px;
+	border-radius: 8px;
+	color: var(--text);
+}
+
+.switcher .option[aria-selected='true'] {
+	background: var(--hover);
+}
+
+.switcher .option[aria-selected='true'] svg {
+	color: var(--accent);
+}
+
+.switcher .option-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.switcher .option-time {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.switcher .empty {
+	padding: 16px;
+	color: var(--muted);
+}
+
+.menu .item.danger { color: var(--danger, #c4314b); }
+
+dialog.sheet {
+	margin: auto;
+	width: min(420px, 90vw);
+	padding: 20px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+	color: var(--text);
+}
+
+dialog.sheet::backdrop {
+	background: rgba(0, 0, 0, 0.35);
+}
+
+dialog.sheet[open] {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.sheet-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.sheet-note {
+	margin: 0;
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.trash-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	max-height: min(40vh, 320px);
+	overflow-y: auto;
+}
+
+.trash-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--chrome);
+}
+
+.trash-icon {
+	display: flex;
+	color: var(--muted);
+}
+
+.trash-title {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.row-actions {
+	display: flex;
+	gap: 6px;
+}
+
+.sheet-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.sheet-btn.danger {
+	color: var(--danger, #c4314b);
+}
+
+.sheet-btn.danger:hover {
+	color: var(--text);
+}
+
+.confirm {
+	width: min(360px, 90vw);
+}
+
+.confirm-message {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.confirm-btn {
+	height: 28px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+
+.sheet-btn.danger-solid {
+	border-color: var(--danger, #c4314b);
+	background: var(--danger, #c4314b);
+	color: #fff;
+}
+
+.sheet-btn.danger-solid:hover {
+	filter: brightness(1.1);
+}
+
+.sheet-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.empty {
+	margin: 8px 0;
+	font-size: 12px;
+	color: var(--muted);
+	text-align: center;
+}
+
+.about {
+	align-items: center;
+	text-align: center;
+}
+
+.about img {
+	width: 64px;
+	height: 64px;
+}
+
+.about h2 {
+	margin: 0;
+	font-size: 16px;
+}
+
+.about .version,
+.about p,
+.about .license {
+	margin: 0;
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.about .links {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+}
+
+.about a {
+	font-size: 12px;
+	color: var(--accent-text);
+	text-decoration: none;
+}
+
+.about a:hover {
+	text-decoration: underline;
+}
+
+.menu .item .item-check {
+	margin-left: auto;
+	color: var(--accent-text);
+}
