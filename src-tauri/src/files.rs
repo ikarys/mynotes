@@ -21,6 +21,39 @@ fn is_markdown_ext(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+// Guards the save-dialog name: it is derived from note content, so a hostile
+// name must not carry path separators or Windows-reserved device names.
+pub fn sanitize_file_name(name: &str) -> String {
+    let filtered: String = name
+        .chars()
+        .filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '?' | '*') && !c.is_control())
+        .collect();
+
+    let trimmed = filtered.trim_matches(|c: char| c == ' ' || c == '.');
+    let mut result: String = trimmed.chars().take(80).collect();
+
+    if result.is_empty() {
+        return "note".to_string();
+    }
+
+    if is_windows_reserved(&result) {
+        result = format!("_{}", result);
+        result = result.chars().take(80).collect();
+    }
+
+    result
+}
+
+fn is_windows_reserved(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let base = lower.split('.').next().unwrap_or("");
+
+    matches!(base, "con" | "prn" | "aux" | "nul")
+        || ((base.starts_with("com") || base.starts_with("lpt"))
+            && base.len() == 4
+            && base.as_bytes()[3].is_ascii_digit())
+}
+
 #[derive(Serialize)]
 pub struct OpenedFile {
     pub name: String,
@@ -32,7 +65,7 @@ pub struct OpenedFile {
 pub fn save_text(name: String, markdown: String, plain: String) -> Result<bool, String> {
     // The path comes only from the native dialog, the webview never chooses where to write.
     let Some(path) = rfd::FileDialog::new()
-        .set_file_name(format!("{}.md", crate::export::sanitize_file_name(&name)))
+        .set_file_name(format!("{}.md", sanitize_file_name(&name)))
         .add_filter("Markdown", &["md", "markdown"])
         .add_filter("Text", &["txt"])
         .save_file()
@@ -164,6 +197,35 @@ mod tests {
         assert!(is_markdown_ext(Path::new("a.Markdown")));
         assert!(!is_markdown_ext(Path::new("a.txt")));
         assert!(!is_markdown_ext(Path::new("a")));
+    }
+
+    #[test]
+    fn sanitize_strips_forbidden_chars_and_traversal() {
+        assert_eq!(sanitize_file_name("../..\\evil"), "evil");
+        assert_eq!(sanitize_file_name("a/b\\c"), "abc");
+        assert_eq!(sanitize_file_name("<a>"), "a");
+    }
+
+    #[test]
+    fn sanitize_empty_or_only_dots() {
+        assert_eq!(sanitize_file_name(""), "note");
+        assert_eq!(sanitize_file_name("..."), "note");
+        assert_eq!(sanitize_file_name(" . . "), "note");
+    }
+
+    #[test]
+    fn sanitize_length_cap() {
+        let long = "a".repeat(100);
+        assert_eq!(sanitize_file_name(&long).len(), 80);
+    }
+
+    #[test]
+    fn sanitize_reserved_names() {
+        assert_eq!(sanitize_file_name("CON"), "_CON");
+        assert_eq!(sanitize_file_name("con.txt"), "_con.txt");
+        assert_eq!(sanitize_file_name("COM1"), "_COM1");
+        assert_eq!(sanitize_file_name("LPT9"), "_LPT9");
+        assert_eq!(sanitize_file_name("computer"), "computer");
     }
 
     #[test]

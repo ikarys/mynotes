@@ -1,5 +1,4 @@
 mod commands;
-mod export;
 mod files;
 mod images;
 mod shell;
@@ -135,7 +134,6 @@ pub fn run() {
             commands::suspend_hotkey,
             commands::resume_hotkey,
             shell::app_ready,
-            export::export_file,
             files::save_text,
             files::open_text_file,
             files::open_data_dir,
