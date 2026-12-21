@@ -12,6 +12,7 @@ class Updates {
 	auto = $state<boolean>(readAuto());
 	available = $state<UpdateInfo | null>(null);
 	installing = $state(false);
+	status = $state<'idle' | 'checking' | 'done' | 'failed'>('idle');
 
 	toggleAuto(): void {
 		this.auto = !this.auto;
@@ -24,10 +25,14 @@ class Updates {
 	}
 
 	async check(): Promise<void> {
+		if (this.status === 'checking') return;
+		this.status = 'checking';
 		try {
 			this.available = await checkUpdate();
+			this.status = 'done';
 		} catch (err) {
 			console.error(err);
+			this.status = 'failed';
 		}
 	}
 
