@@ -1,4 +1,5 @@
 import type { MindElixirData, NodeObj } from 'mind-elixir';
+import { safeHref } from './editor/links';
 
 export const DEFAULT_TOPIC = 'Mind map';
 
@@ -32,11 +33,42 @@ function isMindElixirData(value: unknown): value is MindElixirData {
 	return true;
 }
 
+// MindElixir renders a node's dangerouslySetInnerHTML as HTML and its hyperLink
+// as an href without checking the scheme; stored JSON is hostile (SECURITY.md),
+// so both are stripped here and a safe hyperLink is kept.
+function stripHostileFields(value: unknown): void {
+	if (typeof value !== 'object' || value === null) return;
+
+	const root = (value as Record<string, unknown>).nodeData;
+	if (typeof root !== 'object' || root === null) return;
+
+	const stack: unknown[] = [root];
+	while (stack.length > 0) {
+		const node = stack.pop();
+		if (node === undefined || typeof node !== 'object' || node === null) continue;
+
+		const record = node as Record<string, unknown>;
+		delete record.dangerouslySetInnerHTML;
+		delete record.style;
+		if (typeof record.hyperLink === 'string') {
+			const safe = safeHref(record.hyperLink);
+			if (safe === null) delete record.hyperLink;
+			else record.hyperLink = safe;
+		}
+		if (Array.isArray(record.children)) {
+			for (const child of record.children) {
+				stack.push(child);
+			}
+		}
+	}
+}
+
 export function parseMindmap(content: string): MindElixirData {
 	if (content === '') return newMindmap();
 
 	try {
 		const parsed: unknown = JSON.parse(content);
+		stripHostileFields(parsed);
 		if (isMindElixirData(parsed)) return parsed;
 	} catch {
 		// Disk content is hostile; JSON.parse may throw.

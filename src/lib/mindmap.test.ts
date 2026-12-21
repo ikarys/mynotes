@@ -37,6 +37,36 @@ describe('parseMindmap', () => {
 
 		expect(parseMindmap(JSON.stringify(data))).toEqual(data);
 	});
+
+	it('strips hostile node fields before the data reaches MindElixir', () => {
+		const content = JSON.stringify({
+			nodeData: {
+				id: 'root',
+				topic: 'Root',
+				dangerouslySetInnerHTML: '<img src=x onerror=alert(1)>',
+				style: 'color:red',
+				hyperLink: 'javascript:alert(1)',
+				children: [
+					{
+						id: 'a',
+						topic: 'A',
+						hyperLink: 'https://example.com/page',
+						dangerouslySetInnerHTML: '<b>x</b>'
+					}
+				]
+			}
+		});
+
+		const parsed = parseMindmap(content);
+		const root = parsed.nodeData as unknown as Record<string, unknown>;
+		const child = (root.children as unknown[])[0] as Record<string, unknown>;
+
+		expect(root.dangerouslySetInnerHTML).toBeUndefined();
+		expect(root.style).toBeUndefined();
+		expect(root.hyperLink).toBeUndefined();
+		expect(child.hyperLink).toBe('https://example.com/page');
+		expect(child.dangerouslySetInnerHTML).toBeUndefined();
+	});
 });
 
 describe('isEmptyMindmap', () => {
