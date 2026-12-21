@@ -39,7 +39,7 @@ Both are unsigned, so Windows SmartScreen warns on first launch: click "More inf
 
 ### Notes
 
-The notes list on the left shows every note, grouped by day; the icon at the bottom of the left bar hides it.
+The notes list on the left shows every note: pinned notes first, then your sections, then the rest grouped by day. The + at its top, or a double-click on its empty space, creates a note; the folder button on a note moves it to a section (leave the name empty to remove it). The icon at the bottom of the left bar hides the list.
 
 | Shortcut | Action |
 | --- | --- |

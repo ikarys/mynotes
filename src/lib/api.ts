@@ -10,6 +10,7 @@ export interface NoteMeta {
 	renamed: boolean;
 	pinned: boolean;
 	locked: boolean;
+	section: string | null;
 }
 
 export interface Note extends NoteMeta {
@@ -49,6 +50,10 @@ export async function renameNote(id: number, title: string): Promise<string> {
 
 export async function setPinned(id: number, pinned: boolean): Promise<void> {
 	await invoke('set_pinned', { id, pinned });
+}
+
+export async function setSection(id: number, section: string): Promise<string | null> {
+	return invoke<string | null>('set_section', { id, section });
 }
 
 export async function setLocked(id: number, locked: boolean): Promise<void> {
