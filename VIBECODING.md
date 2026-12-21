@@ -18,6 +18,8 @@ convention:
   tools:
     - "Claude Code:claude-opus-5-5"
     - "local:qwen3.8-27b"
+    - "Claude Code:claude-sonnet-5-5"
+    - "fennec:qwen4-35b-a3b"
   attribution_trailers: [Assisted-by]
   maintainers: [Ikarys]
   review: "single maintainer reviews every change; merges into main happen only on the maintainer's explicit request"
