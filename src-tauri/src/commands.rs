@@ -28,10 +28,16 @@ fn prune_purged_contents(state: &AppState, contents: &[String]) {
             return;
         }
     };
+    let all = match store.all_contents() {
+        Ok(all) => all,
+        Err(e) => {
+            eprintln!("failed to read notes for the image prune: {e}");
+            return;
+        }
+    };
+    let referenced = crate::images::referenced_names(&all);
     for content in contents {
-        if let Err(e) = crate::images::prune(&state.images_dir, Some(content), |name| {
-            store.is_referenced(name).unwrap_or(true)
-        }) {
+        if let Err(e) = crate::images::prune(&state.images_dir, Some(content), &referenced) {
             eprintln!("failed to prune images after purge: {e}");
         }
     }

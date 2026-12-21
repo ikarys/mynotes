@@ -42,10 +42,14 @@ pub fn run() {
 
             // Images dropped from notes in earlier sessions; pruned at startup
             // because undo history, which could restore them, is gone by then.
-            if let Err(e) = images::prune(&data_dir.join("images"), None, |name| {
-                store.is_referenced(name).unwrap_or(true)
-            }) {
-                eprintln!("failed to prune images at startup: {e}");
+            match store.all_contents() {
+                Ok(contents) => {
+                    let referenced = images::referenced_names(&contents);
+                    if let Err(e) = images::prune(&data_dir.join("images"), None, &referenced) {
+                        eprintln!("failed to prune images at startup: {e}");
+                    }
+                }
+                Err(e) => eprintln!("failed to read notes for the image prune: {e}"),
             }
 
             let hotkey = match store.get_setting(commands::HOTKEY_SETTING) {
