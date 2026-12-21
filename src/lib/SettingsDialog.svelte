@@ -4,6 +4,8 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import { version } from '../../package.json';
 	import { workspace } from './workspace.svelte';
 	import { theme, type ThemeMode } from './theme.svelte';
 	import { typography, FONTS, MIN_SIZE, MAX_SIZE } from './typography.svelte';
@@ -32,6 +34,13 @@
 		{ mode: 'light', label: 'Light', icon: Sun },
 		{ mode: 'dark', label: 'Dark', icon: Moon }
 	];
+
+	const updateHint = $derived.by(() => {
+		if (updates.status === 'checking') return 'Checking…';
+		if (updates.status === 'failed') return 'Could not reach the update server.';
+		if (updates.status === 'done') return updates.available ? `Version ${updates.available.version} is available.` : 'Up to date.';
+		return 'Checks once, when you press the button.';
+	});
 
 	export function show(): void {
 		dialog?.showModal();
@@ -212,7 +221,7 @@
 				<div class="settings-row">
 					<div class="settings-text">
 						<div class="settings-label" id="set-updates-check">Check for updates at start</div>
-						<div class="settings-hint" id="set-updates-check-hint">The only time mynotes goes online.</div>
+						<div class="settings-hint" id="set-updates-check-hint">The only times mynotes goes online: at start, or when you check below.</div>
 					</div>
 					<input
 						type="checkbox"
@@ -223,6 +232,23 @@
 						aria-labelledby="set-updates-check"
 						aria-describedby="set-updates-check-hint"
 					/>
+				</div>
+
+				<div class="settings-row">
+					<div class="settings-text">
+						<div class="settings-label">Version {version}</div>
+						<div class="settings-hint" id="set-updates-now-hint" role="status">{updateHint}</div>
+					</div>
+					{#if updates.available}
+						<button class="settings-button" aria-describedby="set-updates-now-hint" disabled={updates.installing} onclick={() => void updates.install()}>
+							{updates.installing ? 'Installing…' : `Update to v${updates.available.version}`}
+						</button>
+					{:else}
+						<button class="settings-button" aria-describedby="set-updates-now-hint" disabled={updates.status === 'checking'} onclick={() => void updates.check()}>
+							<RefreshCw size={14} />
+							Check now
+						</button>
+					{/if}
 				</div>
 
 				<div class="settings-row">
