@@ -123,6 +123,7 @@ pub fn run() {
             commands::save_note,
             commands::rename_note,
             commands::set_pinned,
+            commands::set_section,
             commands::set_locked,
             commands::trash_note,
             commands::list_trash,

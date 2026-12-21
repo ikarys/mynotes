@@ -40,6 +40,20 @@
 	border-right: 1px solid var(--line);
 }
 
+.notes-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 36px;
+	padding: 0 6px 0 14px;
+}
+
+.notes-head-label {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--muted);
+}
+
 .notes-scroll {
 	flex: 1;
 	overflow-y: auto;
@@ -172,7 +186,7 @@
 /* The actions take the place of the time, which would otherwise show through. */
 .notes-items > li:hover .note-time,
 .notes-items > li:focus-within .note-time {
-	min-width: 70px;
+	min-width: 92px;
 	visibility: hidden;
 }
 

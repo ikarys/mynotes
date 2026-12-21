@@ -4,6 +4,7 @@ import {
 	trashNote,
 	renameNote,
 	setPinned,
+	setSection,
 	setLocked,
 	purgeNote,
 	restoreNote,
@@ -158,6 +159,16 @@ class Workspace {
 		} catch (err) {
 			console.error(err);
 			this.notify(pinned ? 'Pin failed' : 'Unpin failed');
+		}
+		void this.refreshNotes();
+	}
+
+	async moveToSection(id: number, section: string): Promise<void> {
+		try {
+			await setSection(id, section);
+		} catch (err) {
+			console.error(err);
+			this.notify('Move to section failed');
 		}
 		void this.refreshNotes();
 	}

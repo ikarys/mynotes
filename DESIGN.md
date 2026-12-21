@@ -34,8 +34,10 @@ active note, list bullets, links, caret, selection and focus only.
   `…` menu and the window buttons; bare space drags the window.
 - Left rail 44px on `--chrome`: new note, new mind map, find; then notes list toggle
   (2px accent bar when open), trash, settings.
-- Notes list 248px on `--bg`: a Pinned group first, then Today / Yesterday / Earlier by local calendar day;
-  row = kind icon, title, lock mark if locked, relative time; on hover or focus, pin / lock /
+- Notes list 248px on `--bg`: a header with a + (new note) button; double-click on empty space also
+  creates a note; a Pinned group first, then named sections A-Z, then notes without a section as
+  Today / Yesterday / Earlier by local calendar day;
+  row = kind icon, title, lock mark if locked, relative time; on hover or focus, section / pin / lock /
   trash buttons (22px, muted) replace the time; the open note takes
   `--surface` and a 2px accent left bar. Renders at most 200 rows. Hidden state is kept;
   starts hidden under 1100px.

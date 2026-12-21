@@ -1,4 +1,4 @@
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -6,6 +6,7 @@ pub type Result<T> = rusqlite::Result<T>;
 
 pub const TRASH_DAYS: i64 = 30;
 pub const MAX_TITLE_CHARS: usize = 200;
+pub const MAX_SECTION_CHARS: usize = 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -33,6 +34,7 @@ pub struct NoteMeta {
     pub renamed: bool,
     pub pinned: bool,
     pub locked: bool,
+    pub section: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -180,6 +182,36 @@ impl Store {
         Ok(())
     }
 
+    /// An empty name removes the note from its section.
+    pub fn set_section(&self, id: i64, section: &str) -> Result<Option<String>> {
+        let normalized: String = section.split_whitespace().collect::<Vec<_>>().join(" ");
+        let normalized: String = normalized.chars().take(MAX_SECTION_CHARS).collect();
+        let section = match (!normalized.is_empty()).then_some(normalized) {
+            // Reuse the spelling already in use so "work" joins "Work" instead of forking it.
+            Some(name) => Some(
+                self.conn
+                    .query_row(
+                        "SELECT section FROM notes
+                         WHERE section = ?1 COLLATE NOCASE AND deleted_at IS NULL AND id != ?2
+                         LIMIT 1",
+                        params![name, id],
+                        |row| row.get(0),
+                    )
+                    .optional()?
+                    .unwrap_or(name),
+            ),
+            None => None,
+        };
+        let updated = self.conn.execute(
+            "UPDATE notes SET section = ?1 WHERE id = ?2 AND deleted_at IS NULL",
+            params![section, id],
+        )?;
+        if updated == 0 {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        Ok(section)
+    }
+
     pub fn set_locked(&self, id: i64, locked: bool) -> Result<()> {
         let updated = self.conn.execute(
             "UPDATE notes SET locked = ?1 WHERE id = ?2 AND deleted_at IS NULL",
@@ -206,7 +238,7 @@ impl Store {
     pub fn list_trash(&self) -> Result<Vec<NoteMeta>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, kind, coalesce(custom_title, title), updated_at,
-                    custom_title IS NOT NULL, pinned, locked
+                    custom_title IS NOT NULL, pinned, locked, section
              FROM notes
              WHERE deleted_at IS NOT NULL
              ORDER BY deleted_at DESC, id DESC",
@@ -290,7 +322,7 @@ impl Store {
     pub fn list_notes(&self) -> Result<Vec<NoteMeta>> {
         let mut stmt = self.conn.prepare(
             "SELECT n.id, n.kind, coalesce(n.custom_title, n.title), n.updated_at,
-                    n.custom_title IS NOT NULL, n.pinned, n.locked
+                    n.custom_title IS NOT NULL, n.pinned, n.locked, n.section
              FROM notes AS n
              WHERE n.deleted_at IS NULL
              ORDER BY n.pinned DESC, n.updated_at DESC, n.id DESC",
@@ -307,7 +339,7 @@ impl Store {
         };
         let mut stmt = self.conn.prepare(
             "SELECT n.id, n.kind, coalesce(n.custom_title, n.title), n.updated_at,
-                    n.custom_title IS NOT NULL, n.pinned, n.locked
+                    n.custom_title IS NOT NULL, n.pinned, n.locked, n.section
              FROM notes_fts
              JOIN notes AS n ON n.id = notes_fts.rowid
              WHERE notes_fts MATCH ?1 AND n.deleted_at IS NULL
@@ -440,6 +472,10 @@ fn init(conn: &Connection) -> Result<()> {
         )?;
         conn.pragma_update(None, "user_version", 4)?;
     }
+    if user_version < 5 {
+        conn.execute("ALTER TABLE notes ADD COLUMN section TEXT", [])?;
+        conn.pragma_update(None, "user_version", 5)?;
+    }
     Ok(())
 }
 
@@ -459,6 +495,7 @@ fn meta_from_row(row: &rusqlite::Row<'_>) -> Result<NoteMeta> {
         renamed: row.get(4)?,
         pinned: row.get(5)?,
         locked: row.get(6)?,
+        section: row.get(7)?,
     })
 }
 
@@ -975,6 +1012,42 @@ mod tests {
         ));
         assert!(matches!(
             store.set_locked(note.id, true).unwrap_err(),
+            rusqlite::Error::QueryReturnedNoRows
+        ));
+    }
+
+    #[test]
+    fn section_is_normalized_bounded_and_clearable() {
+        let store = Store::open_in_memory().unwrap();
+        let note = store.create_note(Kind::Doc).unwrap();
+        let a_updated = store.load_note(note.id).unwrap().unwrap().updated_at;
+
+        let set = store.set_section(note.id, "  Work \n  stuff ").unwrap();
+        assert_eq!(set.as_deref(), Some("Work stuff"));
+        let list = store.list_notes().unwrap();
+        assert_eq!(list[0].section.as_deref(), Some("Work stuff"));
+        assert_eq!(list[0].updated_at, a_updated);
+
+        // Hostile input: SQL is bound as a parameter, length is capped.
+        let long = format!("'; DROP TABLE notes; --{}", "x".repeat(500));
+        let set = store.set_section(note.id, &long).unwrap().unwrap();
+        assert_eq!(set.chars().count(), MAX_SECTION_CHARS);
+        assert_eq!(store.list_notes().unwrap().len(), 1);
+
+        let other = store.create_note(Kind::Doc).unwrap();
+        store.set_section(note.id, "Work").unwrap();
+        assert_eq!(
+            store.set_section(other.id, "work").unwrap().as_deref(),
+            Some("Work")
+        );
+
+        assert_eq!(store.set_section(note.id, "   ").unwrap(), None);
+        let list = store.list_notes().unwrap();
+        assert_eq!(list.iter().find(|n| n.id == note.id).unwrap().section, None);
+
+        store.trash_note(note.id).unwrap();
+        assert!(matches!(
+            store.set_section(note.id, "x").unwrap_err(),
             rusqlite::Error::QueryReturnedNoRows
         ));
     }

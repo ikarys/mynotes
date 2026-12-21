@@ -33,3 +33,32 @@ export function dayGroup(ms: number, now = Date.now()): DayGroup {
 	if (ms >= startOfToday.getTime()) return 'Yesterday';
 	return 'Earlier';
 }
+
+export type NoteGroup<T> = { key: string; label: string; items: T[] };
+
+type Groupable = { pinned: boolean; section?: string | null; updated_at: number };
+
+/** Pinned first, then named sections A-Z, then the rest by day; input order is kept inside each group. */
+export function groupNotes<T extends Groupable>(notes: T[], now = Date.now()): NoteGroup<T>[] {
+	const pinned: NoteGroup<T> = { key: 'pinned', label: 'Pinned', items: [] };
+	const sections = new Map<string, NoteGroup<T>>();
+	const days = new Map<string, NoteGroup<T>>();
+
+	for (const note of notes) {
+		if (note.pinned) {
+			pinned.items.push(note);
+		} else if (note.section) {
+			const group = sections.get(note.section) ?? { key: `section:${note.section}`, label: note.section, items: [] };
+			sections.set(note.section, group);
+			group.items.push(note);
+		} else {
+			const day = dayGroup(note.updated_at, now);
+			const group = days.get(day) ?? { key: `day:${day}`, label: day, items: [] };
+			days.set(day, group);
+			group.items.push(note);
+		}
+	}
+
+	const named = [...sections.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+	return [pinned, ...named, ...days.values()].filter((group) => group.items.length > 0);
+}

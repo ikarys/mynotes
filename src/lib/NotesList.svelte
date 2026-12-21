@@ -3,7 +3,7 @@
 	import { workspace } from './workspace.svelte';
 	import { sidebar } from './sidebar.svelte';
 	import type { NoteMeta } from './api';
-	import { relativeTime, dayGroup } from './text';
+	import { relativeTime, groupNotes } from './text';
 	import KindIcon from './KindIcon.svelte';
 	import { confirmer } from './confirm.svelte';
 	import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
@@ -12,34 +12,31 @@
 	import Lock from '@lucide/svelte/icons/lock-keyhole';
 	import LockOpen from '@lucide/svelte/icons/lock-keyhole-open';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import FolderInput from '@lucide/svelte/icons/folder-input';
+	import Plus from '@lucide/svelte/icons/plus';
 
 	const LIMIT = 200;
 
-	type Group = {
-		label: 'Pinned' | 'Today' | 'Yesterday' | 'Earlier';
-		items: NoteMeta[];
-	};
-
 	const shown = $derived(workspace.notes.slice(0, LIMIT));
 
-	const groups = $derived.by(() => {
-		const result: Group[] = [];
+	const groups = $derived(groupNotes(shown));
 
-		for (const meta of shown) {
-			const label = meta.pinned ? 'Pinned' : dayGroup(meta.updated_at);
-			const last = result[result.length - 1];
-
-			if (last && last.label === label) {
-				last.items.push(meta);
-			} else {
-				result.push({ label, items: [meta] });
-			}
-		}
-
-		return result;
-	});
+	const sectionNames = $derived(
+		[...new Set(workspace.notes.map((meta) => meta.section).filter((name) => name !== null))].sort()
+	);
 
 	let editingId = $state<number | null>(null);
+	let editingField = $state<'title' | 'section'>('title');
+
+	function edit(id: number, field: 'title' | 'section') {
+		editingId = id;
+		editingField = field;
+	}
+
+	function newNoteOnEmptySpace(event: MouseEvent) {
+		if ((event.target as Element).closest('li, header, footer')) return;
+		void workspace.newNote('doc');
+	}
 
 	function focusSelect(node: HTMLInputElement) {
 		node.focus();
@@ -49,7 +46,11 @@
 	async function finishRename(meta: NoteMeta, value: string | null, refocus: boolean) {
 		if (editingId !== meta.id) return;
 		editingId = null;
-		if (value !== null && value.trim() !== meta.title) await workspace.rename(meta.id, value);
+		if (value !== null && editingField === 'section') {
+			if (value.trim() !== (meta.section ?? '')) await workspace.moveToSection(meta.id, value);
+		} else if (value !== null && value.trim() !== meta.title) {
+			await workspace.rename(meta.id, value);
+		}
 		if (refocus) {
 			await tick();
 			document.querySelector<HTMLElement>(`[data-note-id="${meta.id}"]`)?.focus();
@@ -83,12 +84,19 @@
 </script>
 
 {#if sidebar.open}
-	<aside class="notes" aria-label="Notes">
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -- double-click is a mouse shortcut; the + button and Ctrl+N cover the keyboard. -->
+	<aside class="notes" aria-label="Notes" ondblclick={newNoteOnEmptySpace}>
+		<header class="notes-head">
+			<span class="notes-head-label">Notes</span>
+			<button class="tool" title="New note (Ctrl+N)" aria-label="New note" onclick={() => void workspace.newNote('doc')}>
+				<Plus size={16} />
+			</button>
+		</header>
 		{#if workspace.notes.length === 0}
 			<p class="notes-empty">No notes yet</p>
 		{:else}
 			<div class="notes-scroll">
-				{#each groups as group (group.label)}
+				{#each groups as group (group.key)}
 					<h2 class="notes-group">{group.label}</h2>
 					<ul class="notes-items" role="list">
 						{#each group.items as meta (meta.id)}
@@ -99,10 +107,11 @@
 											<KindIcon kind={meta.kind} size={14} />
 											<input
 												class="note-rename"
-												aria-label="Note title"
-												placeholder="Automatic title"
-												maxlength={200}
-												value={meta.title}
+												aria-label={editingField === 'section' ? 'Section' : 'Note title'}
+												placeholder={editingField === 'section' ? 'No section' : 'Automatic title'}
+												maxlength={editingField === 'section' ? 60 : 200}
+												list={editingField === 'section' ? 'note-sections' : undefined}
+												value={editingField === 'section' ? (meta.section ?? '') : meta.title}
 												use:focusSelect
 												onkeydown={(event) => renameKeys(event, meta)}
 												onblur={(event) => void finishRename(meta, event.currentTarget.value, false)}
@@ -117,9 +126,9 @@
 										aria-keyshortcuts="F2"
 										data-note-id={meta.id}
 										onclick={() => workspace.open(meta)}
-										ondblclick={() => (editingId = meta.id)}
+										ondblclick={() => edit(meta.id, 'title')}
 										onkeydown={(event) => {
-											if (event.key === 'F2') editingId = meta.id;
+											if (event.key === 'F2') edit(meta.id, 'title');
 										}}
 									>
 										<span class="note-top">
@@ -136,6 +145,14 @@
 										</span>
 									</button>
 									<span class="note-actions">
+										<button
+											class="note-action"
+											aria-label="Move to section"
+											title={meta.section ? `Section: ${meta.section}` : 'Move to section'}
+											onclick={() => edit(meta.id, 'section')}
+										>
+											<FolderInput size={14} />
+										</button>
 										<button
 											class="note-action"
 											aria-label={meta.pinned ? 'Unpin' : 'Pin to top'}
@@ -169,6 +186,11 @@
 				{/each}
 			</div>
 		{/if}
+		<datalist id="note-sections">
+			{#each sectionNames as name (name)}
+				<option value={name}></option>
+			{/each}
+		</datalist>
 		<footer class="notes-foot">
 			<span class="notes-count">{countText}</span>
 			<button class="tool" title="Hide notes list" aria-label="Hide notes list" onclick={() => sidebar.toggle()}>
